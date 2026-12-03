@@ -74,6 +74,41 @@
           </table>
         </div>
       </div>
+
+      <!-- Submitted Restocking Orders section — always visible regardless of global filters.
+           Restocking orders use warehouse "All" and are excluded from the main table above,
+           so they are surfaced here as a dedicated, unfiltered list. -->
+      <div class="card" v-if="restockingOrders.length > 0">
+        <div class="card-header">
+          <h3 class="card-title">Submitted Restocking Orders</h3>
+        </div>
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Order Number</th>
+                <th>Items</th>
+                <th>Submitted</th>
+                <th>Expected Delivery</th>
+                <th>Lead Time</th>
+                <th>Total Value</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="order in restockingOrders" :key="order.id">
+                <td><strong>{{ order.order_number }}</strong></td>
+                <td>{{ order.items.length }} item(s)</td>
+                <td>{{ formatDate(order.order_date) }}</td>
+                <td>{{ formatDate(order.expected_delivery) }}</td>
+                <td>{{ order.delivery_lead_time ? order.delivery_lead_time + ' days' : '—' }}</td>
+                <td><strong>{{ currencySymbol }}{{ order.total_value.toLocaleString() }}</strong></td>
+                <td><span class="badge restocking">Restocking</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
 </template>
@@ -138,10 +173,17 @@ export default {
         'Delivered': 'success',
         'Shipped': 'info',
         'Processing': 'warning',
-        'Backordered': 'danger'
+        'Backordered': 'danger',
+        'Restocking': 'restocking'
       }
       return statusMap[status] || 'info'
     }
+
+    // Restocking orders use warehouse "All" and status "Restocking", so they are excluded from
+    // the main filtered orders list; they are shown here in a dedicated section instead.
+    const restockingOrders = computed(() => {
+      return orders.value.filter(o => o.status === 'Restocking')
+    })
 
     const formatDate = (dateString) => {
       const { currentLocale } = useI18n()
@@ -160,6 +202,7 @@ export default {
       loading,
       error,
       orders,
+      restockingOrders,
       getOrdersByStatus,
       getOrderStatusClass,
       formatDate,
@@ -275,5 +318,11 @@ export default {
 .item-meta {
   font-size: 0.813rem;
   color: #64748b;
+}
+
+/* Purple badge for restocking orders (not in global styles) */
+.badge.restocking {
+  background: #ede9fe;
+  color: #7c3aed;
 }
 </style>
